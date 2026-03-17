@@ -1,0 +1,99 @@
+import React, { useState, useCallback } from "react";
+import { motion } from "framer-motion";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import SelectionButton from "../components/tracker/SelectionButton";
+import BalanceBar from "../components/tracker/BalanceBar";
+import SelectionHistory from "../components/tracker/SelectionHistory";
+
+const MAX_HISTORY = 90;
+
+export default function Home() {
+  const [selections, setSelections] = useState([]);
+  const [idCounter, setIdCounter] = useState(0);
+
+  const handleSelect = useCallback((color) => {
+    setSelections((prev) => {
+      const next = [...prev, { color, id: idCounter }];
+      return next.slice(-MAX_HISTORY);
+    });
+    setIdCounter((c) => c + 1);
+  }, [idCounter]);
+
+  const handleReset = () => {
+    setSelections([]);
+    setIdCounter(0);
+  };
+
+  const last15 = selections.slice(-15);
+  const greenCount = last15.filter((s) => s.color === "green").length;
+  const redCount = last15.filter((s) => s.color === "red").length;
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-md space-y-10"
+      >
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+            Tracker
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            Selecione uma cor e acompanhe o desequilíbrio
+          </p>
+        </div>
+
+        {/* Buttons */}
+        <div className="flex items-center justify-center gap-6 sm:gap-10">
+          <SelectionButton
+            color="green"
+            count={greenCount}
+            onClick={() => handleSelect("green")}
+          />
+          <SelectionButton
+            color="red"
+            count={redCount}
+            onClick={() => handleSelect("red")}
+          />
+        </div>
+
+        {/* Balance Bar */}
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <BalanceBar selections={selections} />
+        </div>
+
+        {/* History - show last 15 */}
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <SelectionHistory selections={last15} />
+          {selections.length === 0 && (
+            <p className="text-center text-sm text-muted-foreground">
+              Nenhuma seleção ainda
+            </p>
+          )}
+        </div>
+
+        {/* Reset */}
+        {selections.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex justify-center"
+          >
+            <Button
+              variant="ghost"
+              onClick={handleReset}
+              className="text-muted-foreground hover:text-foreground gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Resetar
+            </Button>
+          </motion.div>
+        )}
+      </motion.div>
+    </div>
+  );
+}
